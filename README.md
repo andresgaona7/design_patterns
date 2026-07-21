@@ -8,13 +8,11 @@ also provide a reference solution for comparison.
 
 ## How to Study
 
-Most chapters use separate notes, problem, example, exercise, solution, and review
-folders. Follow the study flow in each pattern's main `README.md`; it is the source of
-truth for that chapter.
-
-Factory Method pilots a simpler stage-first layout. Its main `README.md` contains the
-theory and review material, while Python and C++ live next to each other under
-`example/` and `exercise/`.
+Every chapter uses the same stage-first layout. Its main `README.md` contains the
+theory and review material, Python and C++ worked implementations live next to each
+other under `example/`, and both languages follow one shared brief under `exercise/`.
+Follow the study flow in each pattern's main README; it is the source of truth for that
+chapter.
 
 ## Important Rule
 
