@@ -2,7 +2,8 @@
 #include <cassert>
 #include <string>
 
-int main() {
+int main()
+{
     assert(run_example() == "email:build complete|sms:build complete");
     return 0;
 }

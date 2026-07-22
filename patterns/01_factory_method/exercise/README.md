@@ -251,6 +251,12 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+or 
+
+```bash
+g++ test_factory_method.cpp factory_method.cpp -o build/test
+./test
+```
 ## Why the Extension Test Matters
 
 The plain-text types exist only in the test. They demonstrate the central promise of
