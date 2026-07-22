@@ -1,7 +1,9 @@
+from abc import ABC, abstractmethod
 
 #* Product
 
-class ReportFormatter:
+class ReportFormatter(ABC):
+    @abstractmethod
     def format(self, title:str, body:str) -> str:
         raise NotImplementedError
     
@@ -21,13 +23,17 @@ class HtmlFormatter(ReportFormatter):
     
 #* Factory
 
-class ReportExporter:
+class ReportExporter(ABC):
+    @abstractmethod
     def create_formatter(self) -> ReportFormatter:
         raise NotImplementedError
     
     def export_report(self, title:str, body:str) -> str:
+        formatter = self.create_formatter()
+        
+        #* Workflow
         output = f"BEGIN REPORT\n"
-        output = output + self.create_formatter().format(title, body)
+        output = output + formatter.format(title, body)
         output = output + "\nEND REPORT"
         return output
 
@@ -38,3 +44,8 @@ class MarkdownExporter(ReportExporter):
 class HtmlExporter(ReportExporter):
     def create_formatter(self) -> ReportFormatter:
         return HtmlFormatter()
+
+
+def main():
+    export = MarkdownExporter()
+    export.export_report()
