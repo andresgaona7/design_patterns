@@ -1,114 +1,133 @@
 # Builder
 
-Construct a complex object step by step while keeping construction readable.
+Builder is a creational design pattern that constructs a complex object one step at
+a time. It separates **how an object is assembled** from **what is ultimately
+produced**, so the same construction process can create different representations.
 
-## Chapter Structure
+## The Problem
+
+An object with many required and optional parts often leads to one of these designs:
+
+- one large constructor with many positional arguments;
+- many overloaded constructors for different combinations of optional values; or
+- construction logic scattered throughout the client code.
+
+For example, a report might be created like this:
+
+```python
+report = Report("Sprint", ["Done"], "", None, "v1", False)
+```
+
+The call does not explain what each value means, optional values need placeholders,
+and every client must know how to create a valid `Report`.
+
+## The Basic Builder
+
+Builder moves that construction logic into a separate object. The builder holds the
+parts being assembled, exposes a clearly named method for each construction step,
+and returns the finished product from `build()`:
+
+```python
+report = (
+    ReportBuilder()
+    .titled("Sprint")
+    .add_section("Done")
+    .with_footer("v1")
+    .build()
+)
+```
+
+Each method changes the builder's in-progress state and returns the builder so calls
+can be chained. `build()` is the single place that creates the product, which also
+makes it a natural place to validate required fields and enforce invariants.
+
+This basic form is often enough. It does not require a common builder interface or a
+Director.
+
+## Adding a Director
+
+Sometimes different clients repeat the same sequence of builder calls. A
+**Director** extracts that sequence into a reusable construction recipe:
+
+```python
+def make_full_report(builder, release):
+    builder.reset()
+    builder.set_title(release.product)
+    builder.add_heading("Overview")
+    builder.add_paragraph(release.overview)
+    return builder.build()
+```
+
+The Director decides **which steps run and in what order**. The concrete builder
+decides **how those steps are represented**.
+
+A Director is optional. Use one when construction recipes are repeated or when the
+client should not know the assembly steps. If the client needs a one-off
+configuration, it can call the builder directly.
+
+## Different Representations from the Same Process
+
+The full pattern becomes most useful when multiple builders implement the same
+construction steps:
 
 ```text
-02_builder/
-├── README.md
-├── example/
-│   ├── python/
-│   └── cpp/
-└── exercise/
-    └── README.md
+                         construction steps
+Client ──> Director ─────────────────────────> Builder interface
+                                                    │
+                              ┌─────────────────────┴────────────────────┐
+                              ▼                                          ▼
+                    Markdown builder                              HTML builder
+                              │                                          │
+                              ▼                                          ▼
+                    Markdown document                              HTML document
 ```
 
-The theory and review material live in this file. The worked implementations are
-grouped by learning stage, and both languages follow one shared exercise brief.
+The Director depends on the builder interface rather than a concrete product.
+Consequently, the same report recipe can produce Markdown or HTML without putting
+format-specific conditionals in the Director.
 
-## Design Problem
+## Pattern Roles
 
-Start from a design that works but is becoming hard to change. Look for conditionals,
-duplicated logic, tight coupling, or responsibilities that change for different
-reasons. The goal is to identify the pressure that Builder addresses before
-introducing the pattern.
+| Role | Responsibility |
+| --- | --- |
+| **Product** | The object produced after all required steps are complete. |
+| **Builder** | Declares the construction steps available to a recipe. |
+| **Concrete Builder** | Stores intermediate state and implements each step for one representation. |
+| **Director** | Optionally defines reusable sequences of construction steps. |
+| **Client** | Chooses a builder and either calls it directly or gives it to a Director. |
 
-Ask:
+The builders do not need to return products of the same class. They only need to
+understand the steps expected by the Director.
 
-- What part of the design changes most often?
-- Which code currently knows too many implementation details?
-- What should remain stable when a new variation is added?
-- Would a simpler function, data structure, or direct call solve the problem?
+## When to Use It
 
-## Intent
+Builder is a good fit when:
 
-Construct a complex object step by step while keeping construction readable.
+- a constructor has become long, unclear, or dominated by optional parameters;
+- an object must be assembled through ordered steps or validated before creation;
+- the same object has several common configurations;
+- the same construction process must create different representations; or
+- clients should not depend on the details of constructing a valid product.
 
-## When It Helps
+Avoid Builder when an object has only a few obvious constructor arguments. The
+pattern introduces extra types and mutable construction state, so it should remove
+real creation complexity rather than merely replace a simple constructor.
 
-Use the pattern when the direct design makes client code know too much about
-concrete classes, branching rules, subsystem details, or state transitions, and
-when that coupling represents a real source of change.
+Also, a fluent API is not automatically a Builder. The defining idea is that a
+separate construction process accumulates the parts and then produces a completed
+object.
 
-## When to Be Careful
+## Examples in This Chapter
 
-Do not add the pattern only to give the design a pattern name. If a function, data
-structure, or direct call is easier to understand and change, prefer that simpler
-design.
+- [Basic Python builder](example/python/example_basic/example.py): constructs a
+  `Report` with readable chained steps.
+- [Complete Python example](example/python/example_complete/README.md): uses a
+  `ReleaseReportDirector`, a shared `DocumentBuilder` interface, and concrete
+  Markdown and HTML builders.
+- [C++ builder](example/cpp/example.cpp): shows the same basic step-by-step
+  construction with C++ value semantics.
 
-## Worked Example
-
-The same scenario is implemented in Python and C++:
-
-```text
-example/
-├── python/
-│   ├── example.py
-│   └── test_example.py
-└── cpp/
-    ├── example.cpp
-    ├── example.hpp
-    ├── main.cpp
-    ├── test_example.cpp
-    └── CMakeLists.txt
-```
-
-Run the Python example:
-
-```bash
-cd example/python
-python -m pytest
-```
-
-Build and test the C++17 example:
-
-```bash
-cd example/cpp
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-Read the tests after the implementation. They show the public behavior that matters
-without requiring a particular private class structure.
-
-## Python and C++
-
-Python often expresses roles with functions, protocols, or duck typing and therefore
-needs less ceremony. C++ makes interface boundaries, ownership, and lifetimes more
-explicit. Use those differences to understand both the benefit and the cost of the
-pattern rather than forcing the two implementations to look identical.
-
-## Exercise
-
-Implement the pattern in both languages using the shared [exercise](exercise/README.md).
-The exercise intentionally has no reference solution because the previous solution
-files duplicated the worked example.
-
-## Common Mistakes
-
-- Adding extra classes before the design pressure is real.
-- Naming code after the pattern while missing its intent.
-- Moving complexity without making the client more stable or understandable.
-- Making tests depend on internal class structure.
-- Translating one language line by line instead of using its natural design tools.
-
-## Review Checklist
-
-- Can you state the problem the pattern solved?
-- Is the client code simpler or more stable after the change?
-- Did the pattern reduce a real source of change pressure?
-- Can a new variation be added without changing stable client behavior?
-- Are tests written against behavior rather than concrete class names?
-- Is there a simpler design that would be easier to maintain?
+The explanation follows
+[Geekific's Builder Pattern video](https://www.youtube.com/watch?v=MaY_MDdWkQw),
+especially its distinction between a simple builder and the optional Director used
+for reusable construction recipes.

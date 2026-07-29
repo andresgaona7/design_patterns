@@ -2,7 +2,8 @@
 #include <cassert>
 #include <string>
 
-int main() {
+int main()
+{
     assert(run_example() == "Sprint:Done:v1");
     return 0;
 }
